@@ -7,6 +7,7 @@ import { BottomSheet } from './MobileUI.jsx'
 import { IconBack, IconMore, IconPlus, IconTrash } from './Icons.jsx'
 import { useVisualViewport } from '../useMobile.js'
 import { Timestamp } from 'firebase/firestore'
+import { applyHits, clearHits } from '../searchHits.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 const toLocalInput = (ms) => {
@@ -45,7 +46,7 @@ function DateStamp({ label, ms, onChange, className }) {
 // A page = a title + a list of BLOCKS (cards, like Google Keep). Each block has
 // its own editor. `content` (all blocks joined) is also saved so the sidebar
 // preview and old code keep working.
-export default function PageView({ page, dateLabel, onSave, onDelete, mobile, onBack, sectionName }) {
+export default function PageView({ page, dateLabel, onSave, onDelete, mobile, onBack, sectionName, highlight }) {
   const vv = useVisualViewport()
   const [title, setTitle] = useState(page.title)
   const [blocks, setBlocks] = useState(() => deriveBlocks(page))
@@ -59,6 +60,8 @@ export default function PageView({ page, dateLabel, onSave, onDelete, mobile, on
   const activeIdRef = useRef(null)
   const lastSent = useRef(JSON.stringify(deriveBlocks(page)))
   const latest = useRef({})
+  const hitDone = useRef(null)
+  const hitTimers = useRef([])
   const sig = JSON.stringify(blocks)
   latest.current = { title, blocks, page, sig }
 
@@ -101,6 +104,28 @@ export default function PageView({ page, dateLabel, onSave, onDelete, mobile, on
       }
     },
     [], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  // Opened from Search: show the searched words in yellow for a few seconds and scroll to the first one
+  useEffect(() => {
+    if (!highlight || hitDone.current === highlight.token) return
+    const eds = blocks.map((b) => editors.current[b.id]).filter(Boolean)
+    if (eds.length !== blocks.length) return // editors are still starting
+    hitDone.current = highlight.token
+    hitTimers.current.push(
+      setTimeout(() => {
+        const ranges = applyHits(eds, highlight.terms)
+        ranges[0]?.startContainer.parentElement?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      }, 200),
+      setTimeout(clearHits, 9000),
+    )
+  })
+  useEffect(
+    () => () => {
+      hitTimers.current.forEach(clearTimeout)
+      clearHits()
+    },
+    [],
   )
 
   // ---- block actions ----
@@ -319,7 +344,7 @@ export default function PageView({ page, dateLabel, onSave, onDelete, mobile, on
     null
 
   return (
-    <main className="min-w-0 flex-1 px-6 pb-20 pt-3 md:px-10 md:pt-4">
+    <main className="h-full min-w-0 flex-1 overflow-y-auto px-6 pb-20 pt-3 md:px-10 md:pt-4">
       <input
         ref={titleRef}
         value={title}

@@ -255,3 +255,9 @@ body {
 .plain-block .journal-editor {
   min-height: var(--blk-min, 3.2rem);
 }
+
+/* words found by Search, shown for a few seconds */
+::highlight(search-hit) {
+  background-color: rgba(250, 204, 21, 0.85);
+  color: #111;
+}

@@ -180,7 +180,7 @@ export function SearchModal({ pages, sections, onOpen, onClose }) {
               <button
                 key={p.id}
                 onClick={() => {
-                  onOpen(p)
+                  onOpen(p, terms)
                   onClose()
                 }}
                 className="block w-full rounded-xl px-3 py-2.5 text-left active:bg-line md:hover:bg-line"

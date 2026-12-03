@@ -72,8 +72,8 @@ export default function Sidebar({
   onSortChange,
 }) {
   return (
-    <aside className="w-64 shrink-0 border-l border-line p-4 flex flex-col">
-      <div className="mb-4 flex gap-2">
+    <aside className="h-full w-64 shrink-0 overflow-y-auto border-l border-line p-4 flex flex-col">
+      <div className="sticky top-0 z-10 -mt-4 mb-2 flex gap-2 bg-cream pb-2 pt-4">
         <button
           onClick={onAdd}
           className="min-w-0 flex-1 bg-pink-800 text-white rounded-lg py-2.5 text-sm font-semibold hover:bg-pink-700"

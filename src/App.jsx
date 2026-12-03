@@ -97,6 +97,7 @@ function Journal({ user, theme, onToggleTheme }) {
   const [showTrash, setShowTrash] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
+  const [searchHit, setSearchHit] = useState(null) // words to light up in the page opened from search
   const [sortMode, setSortModeState] = useState(() => localStorage.getItem('journal-sort') || 'created-asc')
   const setSortMode = (m) => {
     setSortModeState(m)
@@ -251,7 +252,8 @@ function Journal({ user, theme, onToggleTheme }) {
   const currentPage =
     sectionPagesBase.find((p) => p.id === activePage) ?? sectionPagesBase[sectionPagesBase.length - 1]
 
-  function openFromSearch(p) {
+  function openFromSearch(p, terms = []) {
+    setSearchHit({ pageId: p.id, terms, token: Date.now() })
     setActiveSection(p.sectionId)
     setActivePage(p.id)
     if (mobile) go('editor')
@@ -520,6 +522,7 @@ function Journal({ user, theme, onToggleTheme }) {
           <PageView
             key={currentPage.id}
             mobile
+            highlight={searchHit?.pageId === currentPage.id ? searchHit : null}
             page={currentPage}
             sectionName={section?.name}
             dateLabel={formatStamp(currentPage.createdMs)}
@@ -550,7 +553,7 @@ function Journal({ user, theme, onToggleTheme }) {
   }
 
   return (
-    <div className="min-h-screen bg-cream text-ink flex flex-col">
+    <div className="h-[100dvh] overflow-hidden bg-cream text-ink flex flex-col">
       <div className="flex items-center gap-5 px-6 py-4 border-b border-line">
         {editingNotebookName ? (
           <input
@@ -608,17 +611,18 @@ function Journal({ user, theme, onToggleTheme }) {
         </div>
       )}
 
-      <div className="flex flex-1">
+      <div className="flex min-h-0 flex-1">
         {currentPage ? (
           <PageView
             key={currentPage.id}
+            highlight={searchHit?.pageId === currentPage.id ? searchHit : null}
             page={currentPage}
             dateLabel={formatStamp(currentPage.createdMs)}
             onSave={savePage}
             onDelete={trashPageSilently}
           />
         ) : (
-          <main className="flex-1 p-10 text-muted">
+          <main className="flex-1 overflow-y-auto p-10 text-muted">
             {sectionId
               ? 'Ei section e kono page nei. Dan pashe "+ Add Page" chapun.'
               : 'Prothome ekta section banan (uporer + chapun).'}
