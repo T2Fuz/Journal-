@@ -58,7 +58,6 @@ export function BlockCard({
   onAutoFocused,
 }) {
   const cb = useRef({})
-  cb.current = { onChange, onFocus, onBlur, addFiles, wanted }
   const cardRef = useRef(null)
   const [palette, setPalette] = useState(false)
   const [note, setNote] = useState('')
@@ -74,6 +73,7 @@ export function BlockCard({
     const hasHtml = types.includes('text/html')
     return files.filter((f) => kindOf(f) === 'image' || !hasHtml)
   }
+  cb.current = { onChange, onFocus, onBlur, addFiles, wanted }
 
   const editor = useEditor({
     extensions: buildExtensions(),

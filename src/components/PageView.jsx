@@ -123,6 +123,8 @@ export default function PageView({ page, dateLabel, onSave, onDelete, mobile, on
   useEffect(
     () => () => {
       hitTimers.current.forEach(clearTimeout)
+      hitTimers.current = []
+      hitDone.current = null
       clearHits()
     },
     [],
