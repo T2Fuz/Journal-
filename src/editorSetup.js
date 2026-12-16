@@ -143,6 +143,58 @@ const Audio = Node.create({
   },
 })
 
+// File card for any other file (pdf, doc, txt ...). Tap it to open/download.
+const FILE_ICONS = { pdf: '📕', doc: '📘', docx: '📘', txt: '📄', md: '📄', xls: '📗', xlsx: '📗', csv: '📗', ppt: '📙', pptx: '📙', zip: '🗜️', rar: '🗜️' }
+const Attachment = Node.create({
+  name: 'attachment',
+  group: 'block',
+  atom: true,
+  draggable: true,
+  addAttributes() {
+    return { src: { default: null }, name: { default: 'file' }, size: { default: '' } }
+  },
+  parseHTML() {
+    return [
+      {
+        tag: 'div[data-attachment]',
+        getAttrs: (el) => ({
+          src: el.getAttribute('data-src'),
+          name: el.getAttribute('data-name') || 'file',
+          size: el.getAttribute('data-size') || '',
+        }),
+      },
+    ]
+  },
+  renderHTML({ node }) {
+    const { src, name, size } = node.attrs
+    return ['div', { 'data-attachment': '', 'data-src': src, 'data-name': name, 'data-size': size, class: 'file-card' }, `📎 ${name}${size ? ' · ' + size : ''}`]
+  },
+  addNodeView() {
+    return ({ node }) => {
+      const { src, name, size } = node.attrs
+      const ext = (name.split('.').pop() || '').toLowerCase()
+      const dom = document.createElement('div')
+      dom.className = 'file-card'
+      dom.contentEditable = 'false'
+      const icon = document.createElement('span')
+      icon.className = 'file-card-icon'
+      icon.textContent = FILE_ICONS[ext] || '📎'
+      const info = document.createElement('span')
+      info.className = 'file-card-info'
+      const n = document.createElement('span')
+      n.className = 'file-card-name'
+      n.textContent = name
+      const sz = document.createElement('span')
+      sz.className = 'file-card-size'
+      sz.textContent = (size ? size + ' · ' : '') + 'Tap to open'
+      info.append(n, sz)
+      dom.append(icon, info)
+      dom.addEventListener('click', () => window.open(src, '_blank', 'noopener'))
+      return { dom }
+    }
+  },
+})
+
 export function buildExtensions() {
   return [
     StarterKit,
@@ -160,6 +212,7 @@ export function buildExtensions() {
     TableCell,
     ResizableImage,
     Audio,
+    Attachment,
     Placeholder.configure({ placeholder: 'Start writing...' }),
   ]
 }

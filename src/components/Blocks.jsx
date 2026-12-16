@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { buildExtensions, insertBlockAtEnd, toHtml } from '../editorSetup.js'
-import { uploadToCloudinary } from '../cloudinary.js'
+import { buildExtensions, toHtml } from '../editorSetup.js'
+import { kindOf, uploadAndInsertMany } from '../fileInsert.js'
 import { PAGE_COLORS } from '../editorOptions.js'
 import { stripHtml } from '../titleUtils.js'
 import { IconArrowDown, IconArrowUp, IconPalette, IconTrash } from './Icons.jsx'
@@ -58,44 +58,41 @@ export function BlockCard({
   onAutoFocused,
 }) {
   const cb = useRef({})
-  cb.current = { onChange, onFocus, onBlur, addImages }
+  cb.current = { onChange, onFocus, onBlur, addFiles, wanted }
   const cardRef = useRef(null)
   const [palette, setPalette] = useState(false)
   const [note, setNote] = useState('')
   const edRef = useRef(null)
 
-  async function addImages(files) {
-    setNote(files.length > 1 ? 'Uploading images...' : 'Uploading image...')
-    try {
-      for (const f of files) {
-        const url = await uploadToCloudinary(f, 'image')
-        if (edRef.current) insertBlockAtEnd(edRef.current, { type: 'image', attrs: { src: url } })
-      }
-      setNote('')
-    } catch (e) {
-      setNote(e.message)
-    }
+  const addFiles = (files) => uploadAndInsertMany(edRef.current, files, setNote)
+  // Which pasted/dropped files should WE handle? Copied pictures always; audio, pdf, doc etc.
+  // only when it is a real file copy (not text copied from a web page / Word).
+  const wanted = (dt) => {
+    const files = [...(dt?.files || [])]
+    if (!files.length) return []
+    const types = [...(dt.types || [])]
+    const hasHtml = types.includes('text/html')
+    return files.filter((f) => kindOf(f) === 'image' || !hasHtml)
   }
-  const imagesIn = (list) => [...(list || [])].filter((f) => f.type?.startsWith('image/'))
 
   const editor = useEditor({
     extensions: buildExtensions(),
     content: toHtml(block.html),
     editorProps: {
       attributes: { class: 'journal-editor' },
-      // Ctrl+V / long-press Paste of a copied picture, or dragging a picture in
+      // Ctrl+V / long-press Paste of a copied picture or file, or dragging files in
       handlePaste: (_view, event) => {
-        const imgs = imagesIn(event.clipboardData?.files)
-        if (!imgs.length) return false
+        const files = cb.current.wanted(event.clipboardData)
+        if (!files.length) return false
         event.preventDefault()
-        cb.current.addImages(imgs)
+        cb.current.addFiles(files)
         return true
       },
       handleDrop: (_view, event) => {
-        const imgs = imagesIn(event.dataTransfer?.files)
-        if (!imgs.length) return false
+        const files = cb.current.wanted(event.dataTransfer)
+        if (!files.length) return false
         event.preventDefault()
-        cb.current.addImages(imgs)
+        cb.current.addFiles(files)
         return true
       },
     },

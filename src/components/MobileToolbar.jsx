@@ -11,6 +11,7 @@ import { uploadToCloudinary } from '../cloudinary.js'
 import { insertBlockAtEnd } from '../editorSetup.js'
 import AudioRecorder from './AudioRecorder.jsx'
 import DrawModal from './DrawModal.jsx'
+import { uploadAndInsertMany } from '../fileInsert.js'
 import { DICTATION_LANGS, useDictation } from '../useDictation.js'
 import {
   IconBullet,
@@ -101,7 +102,7 @@ export default function MobileToolbar({ editor, page, onPageSettings, onDeletePa
   const [drawing, setDrawing] = useState(false)
   const dict = useDictation(editor)
   const imageRef = useRef(null)
-  const audioRef = useRef(null)
+  const fileRef = useRef(null)
 
   const chain = () => editor.chain().focus()
   const toggleTray = (t) => setTray((cur) => (cur === t ? null : t))
@@ -117,18 +118,11 @@ export default function MobileToolbar({ editor, page, onPageSettings, onDeletePa
     insertBlockAtEnd(editor, { type: 'image', attrs: { src: url } })
   }
 
-  async function pickFile(e, resourceType) {
-    const file = e.target.files?.[0]
+  // any file(s): pictures, audio, pdf, doc, txt ... the app works out what each one is
+  async function pickFiles(e) {
+    const files = [...(e.target.files || [])]
     e.target.value = ''
-    if (!file) return
-    setNotice(resourceType === 'image' ? 'Uploading image...' : 'Uploading audio...')
-    try {
-      const url = await uploadToCloudinary(file, resourceType)
-      insertBlockAtEnd(editor, { type: resourceType === 'image' ? 'image' : 'audio', attrs: { src: url } })
-      setNotice('')
-    } catch (err) {
-      setNotice(err.message)
-    }
+    if (files.length) await uploadAndInsertMany(editor, files, setNotice)
   }
 
   const tile = (icon, label, fn) => (
@@ -251,7 +245,8 @@ export default function MobileToolbar({ editor, page, onPageSettings, onDeletePa
                 {tile(<IconImage size={24} />, 'Image', () => imageRef.current?.click())}
                 {tile(<IconPen size={24} />, 'Draw', () => setDrawing(true))}
                 {tile(<IconMic size={24} />, 'Record', () => setRecording(true))}
-                {tile(<IconMusic size={24} />, 'Audio', () => audioRef.current?.click())}
+                {tile(<IconMusic size={24} />, 'Audio', () => fileRef.current?.click())}
+                {tile(<IconPage size={24} />, 'File', () => fileRef.current?.click())}
                 {tile(<IconTable size={24} />, 'Table', () =>
                   chain().insertTable({ rows: 3, cols: 3, withHeaderRow: false }).run(),
                 )}
@@ -389,8 +384,9 @@ export default function MobileToolbar({ editor, page, onPageSettings, onDeletePa
         )}
       </div>
 
-      <input ref={imageRef} type="file" accept="image/*" className="hidden" onChange={(e) => pickFile(e, 'image')} />
-      <input ref={audioRef} type="file" accept="audio/*" className="hidden" onChange={(e) => pickFile(e, 'video')} />
+      <input ref={imageRef} type="file" accept="image/*" multiple className="hidden" onChange={pickFiles} />
+      {/* no "accept" on purpose: iPhone greys out audio files when it is set; the app detects the type itself */}
+      <input ref={fileRef} type="file" multiple className="hidden" onChange={pickFiles} />
       {drawing && <DrawModal onSave={saveDrawing} onClose={() => setDrawing(false)} />}
       {recording && (
         <AudioRecorder

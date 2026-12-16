@@ -261,3 +261,21 @@ body {
   background-color: rgba(250, 204, 21, 0.85);
   color: #111;
 }
+
+/* file cards (pdf, doc, txt ...) */
+.file-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+  margin: 8px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--c-line);
+  border-radius: 14px;
+  background: rgba(127, 127, 127, 0.08);
+  cursor: pointer;
+}
+.file-card-icon { font-size: 26px; }
+.file-card-info { display: flex; flex-direction: column; min-width: 0; }
+.file-card-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-card-size { font-size: 12px; opacity: 0.65; }

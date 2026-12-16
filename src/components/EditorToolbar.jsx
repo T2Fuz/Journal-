@@ -11,6 +11,7 @@ import { uploadToCloudinary } from '../cloudinary.js'
 import { insertBlockAtEnd } from '../editorSetup.js'
 import AudioRecorder from './AudioRecorder.jsx'
 import DrawModal from './DrawModal.jsx'
+import { uploadAndInsertMany } from '../fileInsert.js'
 import { DICTATION_LANGS, useDictation } from '../useDictation.js'
 
 const norm = (s) => (s || '').replace(/['"]/g, '')
@@ -88,6 +89,7 @@ export default function EditorToolbar({ editor, page, onPageSettings }) {
   const dict = useDictation(editor)
   const imageRef = useRef(null)
   const audioRef = useRef(null)
+  const fileRef = useRef(null)
 
   const chain = () => editor.chain().focus()
   const textStyle = editor.getAttributes('textStyle')
@@ -101,19 +103,11 @@ export default function EditorToolbar({ editor, page, onPageSettings }) {
     insertBlockAtEnd(editor, { type: 'image', attrs: { src: url } })
   }
 
-  async function pickFile(e, resourceType) {
-    const file = e.target.files?.[0]
+  // any file(s): pictures, audio, pdf, doc, txt ... the app works out what each one is
+  async function pickFiles(e) {
+    const files = [...(e.target.files || [])]
     e.target.value = ''
-    if (!file) return
-    setNotice(resourceType === 'image' ? 'Image upload hocche...' : 'Audio upload hocche...')
-    try {
-      const url = await uploadToCloudinary(file, resourceType)
-      if (resourceType === 'image') insertBlockAtEnd(editor, { type: 'image', attrs: { src: url } })
-      else insertBlockAtEnd(editor, { type: 'audio', attrs: { src: url } })
-      setNotice('')
-    } catch (err) {
-      setNotice(err.message)
-    }
+    if (files.length) await uploadAndInsertMany(editor, files, setNotice)
   }
 
   return (
@@ -326,6 +320,15 @@ export default function EditorToolbar({ editor, page, onPageSettings }) {
               <button
                 className={itemCls}
                 onClick={() => {
+                  close()
+                  fileRef.current?.click()
+                }}
+              >
+                📎 File (pdf, doc, txt...)
+              </button>
+              <button
+                className={itemCls}
+                onClick={() => {
                   chain().insertTable({ rows: 3, cols: 3, withHeaderRow: false }).run()
                   close()
                 }}
@@ -399,8 +402,9 @@ export default function EditorToolbar({ editor, page, onPageSettings }) {
         </p>
       )}
 
-      <input ref={imageRef} type="file" accept="image/*" className="hidden" onChange={(e) => pickFile(e, 'image')} />
-      <input ref={audioRef} type="file" accept="audio/*" className="hidden" onChange={(e) => pickFile(e, 'video')} />
+      <input ref={imageRef} type="file" accept="image/*" multiple className="hidden" onChange={pickFiles} />
+      <input ref={audioRef} type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac" multiple className="hidden" onChange={pickFiles} />
+      <input ref={fileRef} type="file" multiple className="hidden" onChange={pickFiles} />
 
       {drawing && <DrawModal onSave={saveDrawing} onClose={() => setDrawing(false)} />}
 
