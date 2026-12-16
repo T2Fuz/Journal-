@@ -65,15 +65,42 @@ export function BlockCard({
 
   const addFiles = (files) => uploadAndInsertMany(edRef.current, files, setNote)
   // Which pasted/dropped files should WE handle? Copied pictures always; audio, pdf, doc etc.
-  // only when it is a real file copy (not text copied from a web page / Word).
+  // Phones often hand over a copied file together with extra html/text, so we accept every real file.
   const wanted = (dt) => {
-    const files = [...(dt?.files || [])]
-    if (!files.length) return []
-    const types = [...(dt.types || [])]
-    const hasHtml = types.includes('text/html')
-    return files.filter((f) => kindOf(f) === 'image' || !hasHtml)
+    if (!dt) return []
+    const out = []
+    const seen = new Set()
+    const add = (f) => {
+      if (!f) return
+      const key = `${f.name}|${f.size}|${f.type}`
+      if (seen.has(key)) return
+      seen.add(key)
+      out.push(f)
+    }
+    ;[...(dt.files || [])].forEach(add)
+    ;[...(dt.items || [])].forEach((it) => {
+      if (it.kind === 'file') add(it.getAsFile())
+    })
+    // text copied from a web page / Word can carry a tiny picture too: only keep pictures then
+    const hasHtml = [...(dt.types || [])].includes('text/html')
+    const text = (dt.getData && dt.getData('text/plain')) || ''
+    if (hasHtml && text.trim().length > 0) return out.filter((f) => kindOf(f) === 'image')
+    return out
   }
-  cb.current = { onChange, onFocus, onBlur, addFiles, wanted }
+  // Phone copied a file but the browser only gave a path/link, not the file itself
+  const explainEmptyPaste = (dt) => {
+    if (!dt) return false
+    const text = ((dt.getData && dt.getData('text/plain')) || '').trim()
+    const types = [...(dt.types || [])]
+    if (/^(content|file):\/\//i.test(text) || (types.includes('Files') && !dt.files?.length)) {
+      cb.current.setNote(
+        'Ei phone/browser copy kora file ta paste e dite dicche na (shudhu link dicche). Insert > Audio file / File diye add korun.'
+      )
+      return true
+    }
+    return false
+  }
+  cb.current = { onChange, onFocus, onBlur, addFiles, wanted, explainEmptyPaste, setNote }
 
   const editor = useEditor({
     extensions: buildExtensions(),
@@ -83,7 +110,10 @@ export function BlockCard({
       // Ctrl+V / long-press Paste of a copied picture or file, or dragging files in
       handlePaste: (_view, event) => {
         const files = cb.current.wanted(event.clipboardData)
-        if (!files.length) return false
+        if (!files.length) {
+          if (cb.current.explainEmptyPaste(event.clipboardData)) event.preventDefault()
+          return false
+        }
         event.preventDefault()
         cb.current.addFiles(files)
         return true

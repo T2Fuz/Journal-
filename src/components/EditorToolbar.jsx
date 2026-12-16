@@ -16,7 +16,7 @@ import { DICTATION_LANGS, useDictation } from '../useDictation.js'
 
 const norm = (s) => (s || '').replace(/['"]/g, '')
 
-const btnBase = 'h-8 min-w-8 px-2 rounded-md text-sm flex items-center justify-center gap-1 hover:bg-line'
+const btnBase = 'h-8 min-w-7 px-1.5 rounded-md text-sm flex items-center justify-center gap-1 hover:bg-line'
 const btnOn = 'bg-pink-200 text-pink-900 dark:bg-pink-900/60 dark:text-pink-100'
 const keepFocus = (e) => e.preventDefault() // so clicking a button doesn't steal the cursor from the editor
 
@@ -71,8 +71,8 @@ function Menu({ label, title, children }) {
 }
 
 const itemCls = 'block w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-line'
-const Sep = () => <span className="w-px h-5 bg-line mx-1" />
-const selectCls = 'h-8 rounded-md border border-line bg-surface text-ink text-sm px-1.5'
+const Sep = () => <span className="w-px h-5 bg-line mx-0.5" />
+const selectCls = 'h-8 rounded-md border border-line bg-surface text-ink text-sm px-1'
 
 export default function EditorToolbar({ editor, page, onPageSettings }) {
   const [, rerender] = useReducer((x) => x + 1, 0)
@@ -112,7 +112,7 @@ export default function EditorToolbar({ editor, page, onPageSettings }) {
 
   return (
     <div className="sticky top-0 z-20 bg-cream pb-2">
-      <div className="flex flex-wrap items-center gap-0.5 rounded-lg border border-line bg-surface px-1.5 py-1">
+      <div className="flex flex-wrap items-center gap-0.5 rounded-lg border border-line bg-surface px-1 py-1">
         <Btn title="Undo" onClick={() => chain().undo().run()}>↶</Btn>
         <Btn title="Redo" onClick={() => chain().redo().run()}>↷</Btn>
         <Sep />
@@ -126,7 +126,7 @@ export default function EditorToolbar({ editor, page, onPageSettings }) {
         </Btn>
         <select
           title="Dictation language"
-          className={selectCls}
+          className={`${selectCls} w-[4.6rem]`}
           value={dict.lang}
           onChange={(e) => dict.setLang(e.target.value)}
         >
@@ -140,7 +140,7 @@ export default function EditorToolbar({ editor, page, onPageSettings }) {
 
         <select
           title="Font"
-          className={selectCls}
+          className={`${selectCls} w-[5rem]`}
           value={currentFamily}
           onChange={(e) => {
             const f = FONT_FAMILIES.find((x) => norm(x.value) === e.target.value)
@@ -156,7 +156,7 @@ export default function EditorToolbar({ editor, page, onPageSettings }) {
         </select>
         <select
           title="Font size"
-          className={selectCls}
+          className={`${selectCls} w-[3.6rem]`}
           value={currentSize}
           onChange={(e) => {
             if (e.target.value) chain().setFontSize(e.target.value).run()
